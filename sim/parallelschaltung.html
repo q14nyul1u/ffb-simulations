@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation Parallelschaltung</title>
+<meta name="claude:search" content="Interaktive Simulation einer Parallelschaltung für den Elektrotechnik-Unterricht. Lernende schalten Widerstände und Glühlampen in Zweigen parallel an ein Netzteil, setzen Strom- und Spannungsmesser, schalten Zweige ein und aus und lesen die Messwerte ab. Schaltplan auf Karopapier mit animiertem Stromfluss, Messtabelle und gestuften Entdecker-Aufträgen. Auch: Knotenregel, Schaltungssimulator, virtuelles Labor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday lab tool for apprentices, calm and exact
+   IDEA a lab workbench with schematic paper: build, meter, read off
+   PICTURE the live circuit diagram with moving current and placed meters
+   COLOUR white paper grid, FFBS blue band, current red, voltage blue
+   TYPE Barlow for everything, display weight 700
+   LAYOUT circuit large left, controls right; on a phone circuit, then controls */
+:root{color-scheme:light;--bg:#ffffff;--ink:#1b2030;--mute:#566074;--grid:#e8edf3;--panel:#f3f5f8;--line:#c8cfd9;--brand:#3f4a6e;--green:#71b390;--I:#cf222e;--U:#1f5fd1;--hot:#ffd2a8;--okc:#1d6b40;--lvl:#3f4a6e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10141c;--ink:#e7eaf1;--mute:#9aa4b8;--grid:#1b2230;--panel:#171d28;--line:#2d3646;--I:#ff6b6b;--U:#74a7ff;--hot:#7a3d12;--okc:#7fd4a2;--lvl:#71b390}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10141c;--ink:#e7eaf1;--mute:#9aa4b8;--grid:#1b2230;--panel:#171d28;--line:#2d3646;--I:#ff6b6b;--U:#74a7ff;--hot:#7a3d12;--okc:#7fd4a2;--lvl:#71b390}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,select,input,.hit{touch-action:manipulation}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,36px) max(4vw,16px)}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--brand);color:#fff}
+header h1{margin:0;font-size:clamp(30px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+header p{margin:8px 0 0;max-width:68ch;color:#dfe4f3}
+header .ab{display:inline-block;margin-top:10px;padding:2px 10px;border-radius:999px;background:var(--green);color:#10241a;font-weight:600;font-size:14px}
+</style>
+<header class="band">
+<h1>Parallelschaltung – Simulation</h1>
+<p>Schalten Sie Widerstände und Glühlampen parallel, setzen Sie Strom- und Spannungsmesser und beobachten Sie, wie sich der Strom auf die Zweige aufteilt.</p>
+<span class="ab">LS 1 Treppenhaus · Differenzierung zu AB 3</span>
+</header>
+
+<style>
+.lab{display:grid;gap:20px;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px}
+.fig svg{display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fig svg text{font-family:Barlow,Arial,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.wire{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
+.flow{fill:none;stroke:var(--I);stroke-width:3.2;stroke-dasharray:3 13;stroke-linecap:round;animation:flow linear infinite}
+@keyframes flow{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
+.comp{fill:var(--bg);stroke:var(--ink);stroke-width:2.2}
+.comp.hot{fill:var(--hot)}
+.hit{cursor:pointer}
+.hit:focus{outline:none}
+.ring{stroke:var(--green);stroke-width:3;fill:none}
+.slot{fill:var(--bg);stroke:var(--I);stroke-width:1.6;stroke-dasharray:3 3}
+.am{fill:var(--bg);stroke:var(--I);stroke-width:2.4}
+.vm{fill:var(--bg);stroke:var(--U);stroke-width:2.4}
+.lead,.flow,.wire,.node,.fig svg text{pointer-events:none}
+.lead{stroke:var(--U);stroke-width:1.8;fill:none;stroke-linejoin:round}
+.vdot{fill:var(--U);pointer-events:none}
+.node{fill:var(--ink)}
+.nodehit{fill:transparent;stroke:var(--U);stroke-width:1.6;stroke-dasharray:3 3}
+.pend{fill:var(--U)}
+.tI{fill:var(--I)!important;font-weight:700}
+.tU{fill:var(--U)!important;font-weight:700}
+.under{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.chip{padding:6px 12px;border-radius:8px;border:2px solid;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.a{border-color:var(--I);color:var(--I)}
+.chip.v{border-color:var(--U);color:var(--U)}
+.empty{color:var(--mute)}
+.warn{margin:10px 0 0;padding:0;list-style:none}
+.warn li{padding:6px 10px;border-left:4px solid #e08a1e;background:var(--panel);margin-top:6px}
+</style>
+<main class="band lab">
+<section>
+<div class="toolbar">
+<div class="tools" id="tools">
+<button data-t="edit" aria-pressed="true">Bauteile ändern</button>
+<button data-t="amp" class="a" aria-pressed="false">Strommesser</button>
+<button data-t="volt" class="v" aria-pressed="false">Spannungs&shy;messer</button>
+</div>
+<p class="hint" id="hint"></p>
+</div>
+<div class="fig" id="fig" aria-label="Schaltplan der Simulation"><svg id="svg" role="img"></svg></div>
+<div class="under" id="chips"></div>
+<ul class="warn" id="warn"></ul>
+</section>
+
+<style>
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:18px}
+.panel h2{margin:0 0 8px;font-size:19px;line-height:1.2}
+.uval{font-size:34px;font-weight:700;color:var(--U);font-variant-numeric:tabular-nums;line-height:1}
+.urow{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center;margin-top:8px}
+.step{font-size:24px!important;line-height:1;padding:0!important}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:52px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--U);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--U);margin-top:-13px}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--U);border:3px solid var(--bg)}
+.toolbar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 4px}
+.toolbar .hint{margin:6px 0 4px;min-height:2.9em}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tools button{font-size:16px;line-height:1.15;min-height:52px}
+.tools button,.btn{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:600}
+.tools button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tools button.a[aria-pressed=true]{background:var(--I);border-color:var(--I)}
+.tools button.v[aria-pressed=true]{background:var(--U);border-color:var(--U)}
+.btn:focus-visible,.tools button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.hint{margin:8px 0 0;color:var(--mute);font-size:15px}
+.parts{display:grid;gap:6px}
+.prow .btn{min-width:44px}
+.prow{display:grid;grid-template-columns:3em minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:4px;border-radius:8px}
+.prow.on{background:rgba(113,179,144,.25)}
+.prow b{font-variant-numeric:tabular-nums}
+select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;width:100%}
+.sw{display:flex;align-items:center;gap:4px;font-size:15px;white-space:nowrap}
+.sw{min-height:44px}
+.sw input{width:26px;height:26px;accent-color:var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<aside class="panel" aria-label="Steuerung">
+<div>
+<h2>Netzspannung</h2>
+<div class="uval" id="uval">24,0 V</div>
+<div class="urow"><button class="btn step" id="Um" aria-label="Spannung um 0,5 V verringern">−</button><input type="range" id="U" min="0" max="24" step="0.5" value="24" aria-label="Spannung des Netzteils"><button class="btn step" id="Up" aria-label="Spannung um 0,5 V erhöhen">+</button></div>
+</div>
+<div>
+<h2>Zweige (max. 4)</h2>
+<div class="parts" id="parts"></div>
+<div class="row" style="margin-top:8px">
+<button class="btn" id="addR">+ Widerstand</button>
+<button class="btn" id="addE">+ Glühlampe</button>
+</div>
+</div>
+<div>
+<h2>Vorlage</h2>
+<select id="preset" aria-label="Vorlage laden"></select>
+<div class="row" style="margin-top:8px">
+<button class="btn" id="clrM">Messgeräte entfernen</button>
+<button class="btn" id="reset">Zurücksetzen</button>
+</div>
+</div>
+</aside>
+</main>
+
+<style>
+.log{border-top:1px solid var(--line)}
+.log h2,.tasks h2{margin:0 0 6px;font-size:26px;line-height:1.1}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td:first-child{width:3em}
+</style>
+<section class="band log">
+<h2>Messtabelle</h2>
+<p class="empty" style="margin:0">Notieren Sie Ihre Messwerte, bevor Sie die Schaltung verändern. So können Sie Messungen vergleichen.</p>
+<div class="row" style="margin-top:10px">
+<button class="btn" id="note">Messwerte notieren</button>
+<button class="btn" id="copy">Tabelle kopieren</button>
+<button class="btn" id="clrL">Tabelle leeren</button>
+</div>
+<div class="scroll"><table><thead><tr><th>Nr.</th><th>Schaltung</th><th>Messwerte</th></tr></thead><tbody id="logb"></tbody></table></div>
+</section>
+
+<style>
+.tasks{background:var(--panel);border-top:1px solid var(--line)}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:12px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.lvl{color:var(--lvl);font-size:18px;letter-spacing:2px}
+.card h3{margin:0;font-size:19px;line-height:1.2}
+.card p{margin:0}
+.opts{display:grid;gap:6px}
+.opts button{text-align:left;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opts button.ok{border-color:#2e8b57;background:rgba(46,139,87,.16)}
+.opts button.no{border-color:var(--I)}
+.fb{font-size:15px}
+.fb.ok{color:var(--okc)}
+.live{font-weight:600;color:var(--mute)}
+.live.ok{color:var(--okc)}
+footer{padding:16px max(4vw,16px) 28px;color:var(--mute);font-size:14px}
+</style>
+<section class="band tasks">
+<h2>Entdecker-Aufträge</h2>
+<p class="empty" style="margin:0">●○○ Einstieg · ●●○ Vertiefung · ●●● Bezug zum Musteraufbau. Bearbeiten Sie die Aufträge in beliebiger Reihenfolge.</p>
+<div class="cards" id="cards"></div>
+</section>
+<footer>Vereinfachtes Modell: ideale Messgeräte, Glühlampe 12 V/1,2 W als fester Widerstand 120 Ω (Betriebswiderstand), Baukasten-Widerstände mit 0,5 W Belastbarkeit, Netzteil bis 1 A. FFBS · Elektroniker/-in für Energie- und Gebäudetechnik · Landerer &amp; Liu</footer>
+
+<script>
+{
+const MODE='parallel', SER=MODE==='reihe';
+const RV=[47,68,100,120,150,220,330,470,680,1000,1500,2200,4700];
+const MAXP=SER?5:4, MAXA=3, MAXV=4;
+const PRESETS=[{"name": "Baukasten: 1 kΩ ∥ 470 Ω an 12 V", "U": 12, "parts": [["R", 1000], ["R", 470]], "amps": ["r0", "b0"], "volts": [1]}, {"name": "Drei Glühlampen an 12 V", "U": 12, "parts": [["E", 120], ["E", 120], ["E", 120]]}, {"name": "Drei Widerstände: 100 Ω ∥ 220 Ω ∥ 470 Ω an 24 V", "U": 24, "parts": [["R", 100], ["R", 220], ["R", 470]]}];
+const TASKS=[{"l": 1, "h": "Welche Spannung liegt an den Zweigen?", "q": "Messen Sie die Spannung an jedem Zweig. Was fällt Ihnen auf?", "o": ["An allen Zweigen liegt dieselbe Spannung.", "Die Spannung teilt sich auf die Zweige auf.", "Am größten Widerstand liegt die größte Spannung."], "f": "Jeder Zweig hängt direkt am Netzteil. Deshalb liegt an allen Zweigen dieselbe Spannung."}, {"l": 1, "h": "Wie teilt sich der Strom auf?", "q": "Messen Sie den Strom in der Zuleitung und in jedem Zweig. Welcher Zusammenhang gilt?", "o": ["I<sub>ges</sub> = I<sub>1</sub> + I<sub>2</sub>", "I<sub>ges</sub> = I<sub>1</sub> = I<sub>2</sub>", "I<sub>ges</sub> = I<sub>1</sub> − I<sub>2</sub>"], "f": "Am Knotenpunkt teilt sich der Strom auf, es geht nichts verloren (Knotenregel). Durch den kleineren Widerstand fließt der größere Strom."}, {"l": 2, "h": "Ein Zweig wird ausgeschaltet", "q": "Öffnen Sie den Schalter in einem Zweig. Was passiert mit dem Strom im anderen Zweig?", "o": ["Er bleibt gleich.", "Er wird größer.", "Er wird kleiner."], "f": "Jeder Zweig liegt an derselben Spannung und arbeitet unabhängig. Nur der Gesamtstrom wird kleiner."}, {"l": 2, "h": "Noch ein Zweig", "q": "Fügen Sie einen weiteren Zweig hinzu. Wie ändert sich der Gesamtwiderstand der Schaltung?", "o": ["Er wird kleiner.", "Er wird größer.", "Er bleibt gleich."], "f": "Ein zusätzlicher Stromweg lässt mehr Strom fließen, der Gesamtwiderstand sinkt. Er ist immer kleiner als der kleinste Einzelwiderstand."}, {"l": 3, "h": "Wie viel Strom muss das Netzteil liefern?", "q": "Drei Glühlampen (je 120 Ω) liegen parallel an 12 V. Rechnen Sie zuerst: Welchen Strom muss das Netzteil liefern? Prüfen Sie dann mit der Vorlage „Drei Glühlampen“.", "o": ["300 mA", "100 mA", "33 mA"], "f": "Jede Lampe nimmt 12 V / 120 Ω = 100 mA auf, zusammen 300 mA – so viel wie das Netzteil im Musteraufbau (0,30 A)."}, {"l": 3, "h": "Gesamtwiderstand unter 100 Ω", "live": "unter100", "q": "Stellen Sie einen Gesamtwiderstand unter 100 Ω ein, ohne einen Widerstand unter 100 Ω zu verwenden. Bestimmen Sie ihn mit einem Strommesser in der Zuleitung (R = U / I)."}];
+let S, uid=0, log=[], answers={};
+const $=id=>document.getElementById(id);
+const fmt=(x,d)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fI=I=>{const m=I*1000;if(m<0.005)return '0 mA';return m<10?fmt(m,2)+' mA':m<100?fmt(m,1)+' mA':m<1000?fmt(m,0)+' mA':fmt(I,2)+' A'};
+const fU=u=>Math.abs(u)<0.005?'0,0 V':Math.abs(u)<1?fmt(u,2)+' V':fmt(u,1)+' V';
+const fR=r=>r>=1000?fmt(r/1000,r%1000?1:0)+' kΩ':Math.round(r)+' Ω';
+function load(i){const p=PRESETS[i];const parts=p.parts.map(([k,R])=>({id:++uid,k,R,on:true}));S={U:p.U,parts,amps:[...(p.amps||[])],volts:(p.volts||[]).map(v=>v==='G'?'G':parts[v].id),tool:S?S.tool:'edit',pend:null,sel:null}}
+function names(){let r=0,e=0;return S.parts.map(p=>p.k==='E'?'E'+(++e):'R'+(++r))}
+function solve(){
+ const ps=S.parts,U=S.U;
+ if(SER){const Rt=ps.reduce((a,p)=>a+p.R,0),I=U/Rt,phi={n0:U};let acc=0;
+  ps.forEach((p,k)=>{acc+=p.R;phi['n'+(k+1)]=k===ps.length-1?0:U-I*acc});
+  return {Rt,I,phi,amp:()=>I,P:ps.map(p=>I*I*p.R),Ik:ps.map(()=>I)}}
+ const Ik=ps.map(p=>p.on?U/p.R:0),It=Ik.reduce((a,b)=>a+b,0),phi={P:U,N:0};
+ ps.forEach((p,k)=>{phi['T'+k]=U;phi['B'+k]=0;phi['M'+k]=p.on?U:0});
+ return {Rt:It>0?U/It:Infinity,I:It,Ik,phi,P:Ik.map(i=>i*U),amp:key=>key[0]==='r'?Ik.slice(+key.slice(1)).reduce((a,b)=>a+b,0):Ik[+key.slice(1)]}}
+function validKeys(){const n=S.parts.length,s=new Set(),ids=new Set(S.parts.map(p=>p.id));
+ if(SER){for(let k=0;k<=n;k++)s.add('s'+k)}else{for(let k=0;k<n;k++){s.add('r'+k);s.add('b'+k)}}
+ S.amps=S.amps.filter(a=>s.has(a));S.volts=S.volts.filter(v=>v==='G'||ids.has(v))}
+function vU(t,R){if(t==='G')return S.U;const k=S.parts.findIndex(p=>p.id===t),p=S.parts[k];return SER?R.I*p.R:(p.on?S.U:0)}
+const dur=I=>I<1e-6?0:Math.min(12,Math.max(.35,0.12/I));
+const flow=(d,I)=>{const t=dur(I);return t?`<path class="flow" d="${d}" style="animation-duration:${t.toFixed(2)}s"/>`:''};
+const hit=(attr,inner,lab)=>`<g class="hit" tabindex="0" role="button" aria-label="${lab}" ${attr}>${inner}</g>`;
+function resistor(x,y,vert,p,nm,P,sel){const w=vert?16:46,h=vert?46:16,hot=p.k==='R'&&P>0.5?' hot':'';
+ if(p.k==='E'){const b=Math.max(0,Math.min(P/1.2,1.6));
+  return hit(`data-part="${p.id}"`,`<circle cx="${x}" cy="${y}" r="24" fill="transparent"/>${b>0.02?`<circle cx="${x}" cy="${y}" r="${16+12*b}" fill="url(#glow)" opacity="${Math.min(1,.25+b*.6)}"/>`:''}<circle class="comp" cx="${x}" cy="${y}" r="14"/><path d="M${x-10} ${y-10}L${x+10} ${y+10}M${x+10} ${y-10}L${x-10} ${y+10}" stroke="var(--ink)" stroke-width="2"/>${sel?`<circle class="ring" cx="${x}" cy="${y}" r="20"/>`:''}`,nm+' ändern')}
+ return hit(`data-part="${p.id}"`,`<rect x="${x-(vert?24:30)}" y="${y-(vert?30:24)}" width="${vert?48:60}" height="${vert?60:48}" fill="transparent"/><rect class="comp${hot}" x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}"/>${sel?`<rect class="ring" x="${x-w/2-5}" y="${y-h/2-5}" width="${w+10}" height="${h+10}" rx="4"/>`:''}`,nm+' ändern')}
+function ammeter(x,y,key,i,vertLab,side,showVal,val){
+ const lx=side==='in'?x-22:side==='right'?x+22:x,ly=side==='top'?y-24:side==='bottom'?y+34:y+5,anc=side==='in'?'end':side==='right'?'start':'middle';
+ return hit(`data-slot="${key}"`,`<circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="am" cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y+5}" text-anchor="middle" class="tI" font-size="15">A</text>`,'Strommesser A'+(i+1)+' entfernen')+`<text x="${lx}" y="${ly}" text-anchor="${anc}" class="tI" font-size="14">A${i+1}${showVal?' '+val:''}</text>`}
+function slotEmpty(x,y,key){return S.tool==='amp'?hit(`data-slot="${key}"`,`<circle class="slot" cx="${x}" cy="${y}" r="10"/><circle cx="${x}" cy="${y}" r="24" fill="transparent"/>`,'Strommesser hier einsetzen'):''}
+function vmPar(t,a,b,o,lab,R,big){
+ const i=S.volts.indexOf(t);if(i<0)return '';const u=vU(t,R),m={x:(a.x+b.x)/2+o.x,y:(a.y+b.y)/2+o.y},len=Math.hypot(o.x,o.y),ux=o.x/len,uy=o.y/len;
+ const e1={x:m.x-uy*0-ux*0,y:m.y},sgn=(a.x===b.x)?(a.y<b.y?-1:1):(a.x<b.x?-1:1);
+ const r=16,p1=a.x===b.x?{x:m.x,y:m.y+sgn*r}:{x:m.x+sgn*r,y:m.y},p2=a.x===b.x?{x:m.x,y:m.y-sgn*r}:{x:m.x-sgn*r,y:m.y};
+ const ln=`<path class="lead" d="M${a.x} ${a.y}L${a.x+o.x} ${a.y+o.y}L${p1.x} ${p1.y}M${b.x} ${b.y}L${b.x+o.x} ${b.y+o.y}L${p2.x} ${p2.y}"/><circle class="vdot" cx="${a.x}" cy="${a.y}" r="3.4"/><circle class="vdot" cx="${b.x}" cy="${b.y}" r="3.4"/>`;
+ const L=lab(m),tx=`<text x="${L.x}" y="${L.y}" text-anchor="${L.a}" class="tU" font-size="14">V${i+1}</text>`+(big?`<text x="${L.x}" y="${L.y+16}" text-anchor="${L.a}" class="tU" font-size="14">${fU(u)}</text>`:'');
+ return ln+hit(`data-vm="${t}"`,`<circle cx="${m.x}" cy="${m.y}" r="24" fill="transparent"/><circle class="vm" cx="${m.x}" cy="${m.y}" r="${r}"/><text x="${m.x}" y="${m.y+5}" text-anchor="middle" class="tU" font-size="15">V</text>`,'Spannungsmesser V'+(i+1)+' entfernen')+tx}
+function src(x,y){return hit('data-src="G"',`<rect x="${x-26}" y="${y-30}" width="52" height="60" fill="transparent"/><circle class="comp" cx="${x}" cy="${y}" r="20"/><path d="M${x} ${y-20}V${y+20}" stroke="var(--ink)" stroke-width="2"/>`,S.tool==='volt'?'Spannungsmesser am Netzteil anschließen':'Netzteil G1')+`<text x="${x+9}" y="${y-25}" font-size="15" font-weight="700">+</text><text x="${x+9}" y="${y+36}" font-size="15" font-weight="700">−</text><text x="${x+28}" y="${y-4}" font-size="14" font-weight="600">G1</text><text x="${x+28}" y="${y+14}" font-size="14" class="tU">${fU(S.U)}</text>`}
+function srcVm(xs,yc,R,big){return vmPar('G',{x:xs,y:yc-42},{x:xs,y:yc+42},{x:-50,y:0},m=>({x:m.x,y:m.y+64,a:'middle'}),R,big)}
+const defs=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffe066"/><stop offset=".55" stop-color="#ffd23f" stop-opacity=".7"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs>`;
+function drawSer(W,R){
+ const big=W>=600,H=400,xs=92,xR=W-(big?96:64),yT=60,yB=H-66,yc=(yT+yB)/2,n=S.parts.length,nm=names();
+ const segs=[[xs,yT,xR,yT,'top'],[xR,yT,xR,yB,'right'],[xR,yB,xs,yB,'bottom']].map(s=>({x1:s[0],y1:s[1],x2:s[2],y2:s[3],side:s[4],len:Math.hypot(s[2]-s[0],s[3]-s[1])}));
+ const L=segs.reduce((a,s)=>a+s.len,0),m=2*n+1;
+ const at=(d,cl)=>{let a=0;for(const s of segs){if(d<=a+s.len||s===segs[2]){let t=Math.max(cl,Math.min(s.len-cl,d-a));return {x:s.x1+(s.x2-s.x1)*t/s.len,y:s.y1+(s.y2-s.y1)*t/s.len,side:s.side,d:a+t,s}}a+=s.len}};
+ const items=[];for(let i=0;i<m;i++)items.push(at(L*(i+1)/(m+1),i%2?40:26));
+ const path=`M${xs} ${yc-20}V${yT}H${xR}V${yB}H${xs}V${yc+20}`;
+ let o=defs+`<path class="wire" d="${path}"/>`+flow(path,R.I)+src(xs,yc)+srcVm(xs,yc,R,big);
+ items.forEach((it,i)=>{const vert=it.side==='right';
+  if(i%2){const k=(i-1)/2,p=S.parts[k],h=p.k==='E'?22:31;o+=resistor(it.x,it.y,vert,p,nm[k],R.P[k],S.sel===p.id);
+   const lx=vert?it.x+20:it.x,ly=it.side==='top'?it.y-30:it.side==='bottom'?it.y+40:it.y-4,anc=vert?'start':'middle';
+   o+=`<text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="14" font-weight="700">${nm[k]}</text><text x="${lx}" y="${ly+16}" text-anchor="${anc}" font-size="14">${fR(p.R)}</text>`;
+   const a=it.side==='top'?{x:it.x-h,y:it.y}:it.side==='bottom'?{x:it.x+h,y:it.y}:{x:it.x,y:it.y-h},b=it.side==='top'?{x:it.x+h,y:it.y}:it.side==='bottom'?{x:it.x-h,y:it.y}:{x:it.x,y:it.y+h};
+   const off=it.side==='top'?{x:0,y:50}:it.side==='bottom'?{x:0,y:-50}:{x:-52,y:0};
+   const lab=it.side==='top'?m=>({x:m.x,y:m.y+36,a:'middle'}):it.side==='bottom'?m=>({x:m.x,y:m.y-(big?40:24),a:'middle'}):m=>({x:m.x-24,y:m.y-(big?4:-5),a:'end'});
+   o+=vmPar(p.id,a,b,off,lab,R,big)}
+  else{const k=i/2,key='s'+k,ai=S.amps.indexOf(key);
+   if(ai>=0)o+=ammeter(it.x,it.y,key,ai,0,it.side==='right'?'right':it.side,big,fI(R.I));else o+=slotEmpty(it.x,it.y,key)}});
+ return {o,H}}
+function drawPar(W,R){
+ const big=W>=600,H=420,xs=92,xR=W-30,yT=64,yB=H-62,yc=(yT+yB)/2,n=S.parts.length,nm=names();
+ const span=xR-(xs+70),bx=S.parts.map((p,k)=>xs+70+span*(k+.5)/n),yA=yT+40,yS1=yT+70,yS2=yT+98,yRc=(yS2+16+yB)/2;
+ let o=defs,f='',w=`<path class="wire" d="M${xs} ${yc-20}V${yT}H${bx[n-1]}M${xs} ${yc+20}V${yB}H${bx[n-1]}"/>`;
+ const sum=k=>R.Ik.slice(k).reduce((a,b)=>a+b,0);
+ f+=flow(`M${xs} ${yc-20}V${yT}`,R.I)+flow(`M${xs} ${yB}V${yc+20}`,R.I);
+ S.parts.forEach((p,k)=>{const x0=k?bx[k-1]:xs;f+=flow(`M${x0} ${yT}H${bx[k]}`,sum(k))+flow(`M${bx[k]} ${yB}H${x0}`,sum(k));
+  w+=`<path class="wire" d="M${bx[k]} ${yT}V${yS1}M${bx[k]} ${yS2+2}V${yB}"/>`;f+=flow(`M${bx[k]} ${yT}V${yS1}`,R.Ik[k])+(p.on?flow(`M${bx[k]} ${yS2}V${yB}`,R.Ik[k]):'')});
+ o+=w+f+src(xs,yc)+srcVm(xs,yc,R,big);
+ S.parts.forEach((p,k)=>{const x=bx[k],x0=k?bx[k-1]:xs,rx=(x0+x)/2,h=p.k==='E'?22:31;
+  const rk='r'+k,ri=S.amps.indexOf(rk);o+=ri>=0?ammeter(rx,yT,rk,ri,0,'top',big,fI(sum(k))):slotEmpty(rx,yT,rk);
+  const bk='b'+k,bi=S.amps.indexOf(bk);o+=bi>=0?ammeter(x,yA,bk,bi,0,'right',big,fI(R.Ik[k])):slotEmpty(x,yA,bk);
+  o+=hit(`data-sw="${k}"`,`<rect x="${x-24}" y="${yS1-8}" width="48" height="${yS2-yS1+18}" fill="transparent"/><circle cx="${x}" cy="${yS1}" r="3" class="node"/><circle cx="${x}" cy="${yS2+2}" r="3" class="node"/><path d="M${x} ${yS1}L${p.on?x:x+14} ${yS2}" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>`,'Schalter Zweig '+(k+1)+(p.on?' öffnen':' schließen'))+`<text x="${x-12}" y="${yS1+20}" text-anchor="end" font-size="13">S${k+1}</text>`;
+  o+=resistor(x,yRc,true,p,nm[k],R.P[k],S.sel===p.id)+`<text x="${x+14}" y="${yRc+(p.k==='E'?30:34)}" font-size="14" font-weight="700">${nm[k]}</text><text x="${x+14}" y="${yRc+(p.k==='E'?46:50)}" font-size="14">${fR(p.R)}</text>`;
+  o+=vmPar(p.id,{x,y:yRc-h},{x,y:yRc+h},{x:-46,y:0},m=>({x:m.x,y:m.y+h+(p.k==='E'?20:14),a:'middle'}),R,big)});
+ return {o,H}}
+function draw(){const fig=$('fig'),W=Math.max(fig.clientWidth-2,SER?340:400),R=solve(),d=SER?drawSer(W,R):drawPar(W,R),s=$('svg');
+ s.setAttribute('width',W);s.setAttribute('height',d.H);s.setAttribute('viewBox',`0 0 ${W} ${d.H}`);s.innerHTML=d.o}
+function chips(R){
+ const a=S.amps.map((k,i)=>`<span class="chip a">A${i+1} = ${fI(R.amp(k))}</span>`),v=S.volts.map((t,i)=>`<span class="chip v">V${i+1} = ${fU(vU(t,R))}</span>`);
+ $('chips').innerHTML=a.concat(v).join('')||'<span class="empty">Noch keine Messgeräte gesetzt. Wählen Sie oben ein Werkzeug.</span>';
+ const nm=names(),w=[];
+ S.parts.forEach((p,k)=>{const P=R.P[k];if(p.k==='E'){if(P>1.5)w.push(nm[k]+' leuchtet deutlich zu hell und kann durchbrennen.');else if(P>0.02&&P<0.9)w.push(nm[k]+' leuchtet zu dunkel.')}else if(P>0.5)w.push(nm[k]+' wird heiß: Die Belastbarkeit des Baukasten-Widerstands ist überschritten.')});
+ if(!SER&&R.I>1)w.push('Das Netzteil ist überlastet (mehr als 1 A).');
+ $('warn').innerHTML=w.map(t=>`<li>${t}</li>`).join('')}
+const HINT={edit:'Tippen Sie auf ein Bauteil, um seinen Wert in der Bauteilliste zu ändern.'+(SER?'':' Tippen auf einen Schalter S schaltet den Zweig ein oder aus.'),amp:'Tippen Sie auf einen gestrichelten Messpunkt im Leiter: Der Strommesser wird in den Stromkreis eingesetzt. Erneut tippen entfernt ihn.',volt:'Tippen Sie auf ein Bauteil oder das Netzteil: Der Spannungsmesser wird parallel dazu angeschlossen. Erneut tippen entfernt ihn.'};
+function panel(){
+ $('uval').textContent=fU(S.U).replace(',0 V',',0 V');$('U').value=S.U;
+ document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.tool));
+ $('hint').textContent=HINT[S.tool]+(S.tool==='amp'?` (${S.amps.length} von ${MAXA})`:S.tool==='volt'?` (${S.volts.length} von ${MAXV})`:'');
+ const nm=names(),one=S.parts.length<2;
+ $('parts').innerHTML=S.parts.map((p,k)=>`<div class="prow${S.sel===p.id?' on':''}"><b>${nm[k]}</b><select data-pid="${p.id}" id="sel${p.id}" aria-label="Wert ${nm[k]}">${p.k==='E'?'<option selected>Glühlampe 12 V/1,2 W · 120 Ω</option>':RV.map(r=>`<option value="${r}"${r===p.R?' selected':''}>${fR(r)}</option>`).join('')}</select>${SER?'<span></span>':`<label class="sw"><input type="checkbox" data-swp="${k}"${p.on?' checked':''}>ein</label>`}<button class="btn" data-del="${p.id}"${one?' disabled':''} aria-label="${nm[k]} entfernen">×</button></div>`).join('');
+ $('addR').disabled=$('addE').disabled=S.parts.length>=MAXP}
+function desc(){const nm=names(),j=SER?' + ':' ∥ ';return S.parts.map((p,k)=>nm[k]+' '+fR(p.R)+(!SER&&!p.on?' (aus)':'')).join(j)+', U = '+fU(S.U)}
+function readings(R){return S.amps.map((k,i)=>'A'+(i+1)+' '+fI(R.amp(k))).concat(S.volts.map((t,i)=>'V'+(i+1)+' '+fU(vU(t,R)))).join(' · ')}
+function logv(){$('logb').innerHTML=log.length?log.map((r,i)=>`<tr><td>${i+1}</td><td>${r[0]}</td><td>${r[1]}</td></tr>`).join(''):'<tr><td></td><td class="empty" colspan="2">Noch keine Messung notiert.</td></tr>'}
+function tasks(R){
+ $('cards').innerHTML=TASKS.map((t,i)=>{const a=answers[i],live=t.live?LIVE[t.live](R):null;
+  return `<article class="card"><span class="lvl" aria-label="Stufe ${t.l}">${'●'.repeat(t.l)+'○'.repeat(3-t.l)}</span><h3>${t.h}</h3><p>${t.q}</p>`+
+  (t.o?`<div class="opts">${t.o.map((_,j)=>(j+i+1)%t.o.length).map(j=>[t.o[j],j]).map(([x,j])=>`<button data-task="${i}" data-opt="${j}" class="${a===j?(j===0?'ok':'no'):''}">${x}</button>`).join('')}</div>`:'')+
+  (a!==undefined?`<p class="fb${a===0?' ok':''}">${a===0?'✓ '+t.f:'Noch nicht. Prüfen Sie es in der Simulation nach und versuchen Sie es noch einmal.'}</p>`:'')+
+  (live?`<p class="live${live.ok?' ok':''}">${live.t}</p>`:'')+`</article>`}).join('')}
+const LIVE={
+ vorw:R=>{const ps=S.parts,ie=ps.findIndex(p=>p.k==='E');if(ps.length!==2||ie<0||ps.filter(p=>p.k==='R').length!==1||S.U!==24)return {ok:false,t:'Aufbau: genau ein Widerstand und eine Glühlampe, Netzteil auf 24 V.'};
+  const ue=R.I*120,meas=S.volts.includes(ps[ie].id);
+  if(!meas)return {ok:false,t:'Schließen Sie einen Spannungsmesser direkt an der Glühlampe an.'};
+  return Math.abs(ue-12)<0.5?{ok:true,t:'✓ Geschafft: Mit '+fR(ps[1-ie].R)+' liegen an der Lampe '+fU(ue)+' – genau wie bei R1 im Musteraufbau.'}:{ok:false,t:'An der Lampe liegen '+fU(ue)+'. Ziel: 12 V. Ändern Sie den Vorwiderstand.'}},
+ unter100:R=>{const act=S.parts.filter(p=>p.on);if(act.some(p=>p.R<100))return {ok:false,t:'Kein Widerstand darf kleiner als 100 Ω sein.'};
+  if(!S.amps.includes('r0'))return {ok:false,t:'Setzen Sie einen Strommesser in die Zuleitung (erster Messpunkt nach dem Netzteil).'};
+  if(S.U===0)return {ok:false,t:'Stellen Sie eine Spannung ein.'};
+  return R.Rt<100?{ok:true,t:'✓ Geschafft: R = U / I = '+fU(S.U)+' / '+fI(R.I)+' ≈ '+fR(R.Rt)+'.'}:{ok:false,t:'Aus U und I ergibt sich zurzeit R ≈ '+(isFinite(R.Rt)?fR(R.Rt):'∞')+'. Ziel: unter 100 Ω.'}}};
+function render(){validKeys();const R=solve();draw();chips(R);panel();tasks(R)}
+$('U').addEventListener('input',e=>{S.U=+e.target.value;render()});
+const stepU=d=>{S.U=Math.max(0,Math.min(24,S.U+d));render()};$('Um').onclick=()=>stepU(-0.5);$('Up').onclick=()=>stepU(0.5);
+$('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tool=b.dataset.t;S.pend=null;render()});
+$('parts').addEventListener('change',e=>{const t=e.target;if(t.dataset.pid){const p=S.parts.find(p=>p.id==t.dataset.pid);if(p.k==='R')p.R=+t.value;S.sel=p.id}if(t.dataset.swp!==undefined)S.parts[+t.dataset.swp].on=t.checked;render();const f=$('sel'+S.sel);if(f&&t.dataset.pid)f.focus()});
+$('parts').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.parts=S.parts.filter(p=>p.id!=b.dataset.del);render()});
+const add=k=>{if(S.parts.length<MAXP){const p={id:++uid,k,R:k==='E'?120:220,on:true};S.parts.push(p);S.sel=p.id;render()}};
+$('addR').onclick=()=>add('R');$('addE').onclick=()=>add('E');
+$('preset').innerHTML='<option value="">Vorlage laden …</option>'+PRESETS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+$('preset').addEventListener('change',e=>{if(e.target.value!==''){load(+e.target.value);render()}e.target.value=''});
+$('clrM').onclick=()=>{S.amps=[];S.volts=[];S.pend=null;render()};
+$('reset').onclick=()=>{load(0);S.tool='edit';render()};
+function act(el){const d=el.dataset;
+ if(d.sw!==undefined){S.parts[+d.sw].on=!S.parts[+d.sw].on;render();return}
+ if(d.slot&&S.tool==='amp'){const i=S.amps.indexOf(d.slot);if(i>=0)S.amps.splice(i,1);else if(S.amps.length<MAXA)S.amps.push(d.slot);render();return}
+ const tg=d.vm!==undefined?(d.vm==='G'?'G':+d.vm):d.src?'G':d.part?+d.part:null;
+ if(S.tool==='volt'&&tg!==null){const i=S.volts.indexOf(tg);if(i>=0)S.volts.splice(i,1);else if(S.volts.length<MAXV)S.volts.push(tg);render();return}
+ if(d.part){S.sel=+d.part;S.tool='edit';render();const f=$('sel'+S.sel);if(f){const r=f.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)f.scrollIntoView({block:'center',behavior:'smooth'})}}}
+$('svg').addEventListener('click',e=>{const g=e.target.closest('.hit');if(g)act(g)});
+$('svg').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('hit')){e.preventDefault();act(e.target)}});
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-task]');if(!b)return;answers[+b.dataset.task]=+b.dataset.opt;tasks(solve())});
+$('note').onclick=()=>{const R=solve(),r=readings(R);log.push([desc(),r||'(keine Messgeräte gesetzt)']);logv()};
+$('clrL').onclick=()=>{log=[];logv()};
+$('copy').onclick=async()=>{const t='Nr.\tSchaltung\tMesswerte\n'+log.map((r,i)=>(i+1)+'\t'+r[0]+'\t'+r[1]).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Kopiert'}catch(err){$('copy').textContent='Kopieren nicht möglich'}setTimeout(()=>$('copy').textContent='Tabelle kopieren',1600)};
+load(0);logv();render();
+const ro=new ResizeObserver(()=>draw());ro.observe($('fig'));
+}
+</script>
+</body>
+</html>
