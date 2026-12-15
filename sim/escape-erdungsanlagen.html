@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOLTA hat übernommen</title>
+<meta name="claude:search" content="Virtueller Escape Room für den Berufsschulunterricht zum Thema Erdungsanlagen. Eine durchgedrehte Smart-Home-KI namens VOLTA hat ein Haus verriegelt; Schülergruppen schalten Räume frei, indem sie Codes aus Stationsaufgaben eingeben. Dunkles Terminal-Design mit Hausgrundriss als Spielplan, Fortsetzungscode zum Weiterspielen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#061f24;--deep:#03141a;--panel:#0b2c33;--line:#1d5560;--ink:#e3f6f7;--mute:#8fb8bd;--cy:#6fe0e6;--red:#ff4040;--ok:#ffe16a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.disp{font-family:"Chakra Petch",system-ui,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit}
+button{min-height:44px;padding:10px 18px;border-radius:6px;border:1px solid var(--cy);background:transparent;color:var(--cy);cursor:pointer;font-family:"Chakra Petch",sans-serif;font-weight:700}
+button.pri{background:var(--cy);color:var(--deep)}
+button:focus-visible,input:focus-visible,.zone:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+input{font-size:16px;min-height:44px;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--deep);color:var(--ink);width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+.view{display:none}.view.on{display:block}
+.volta{border-left:4px solid var(--red);background:var(--deep);padding:14px 16px;border-radius:0 8px 8px 0;font-family:"Chakra Petch",sans-serif;font-size:17px}
+.volta b{color:var(--red)}
+@keyframes glitch{0%,92%,100%{transform:none;opacity:1}93%{transform:translateX(3px);opacity:.7}95%{transform:translateX(-2px)}97%{opacity:.85}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- BOOT -->
+<style>
+#boot .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center;min-height:calc(100vh - 80px)}
+#boot h1{font-size:clamp(36px,6vw,58px);animation:glitch 4s infinite}
+#boot h1 span{color:var(--red)}
+#eye{width:100%;max-width:440px;margin:auto;display:block}
+#eye .iris{animation:pulse 2.4s infinite}
+.boot-form{display:grid;gap:12px;margin-top:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 180px}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:760px){#boot .grid{grid-template-columns:minmax(0,1fr);min-height:0}#eye{max-width:240px}}
+</style>
+<section id="boot" class="view on"><div class="wrap"><div class="grid">
+ <svg id="eye" viewBox="0 0 200 200" aria-hidden="true">
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#1d5560" stroke-width="2"/>
+  <circle cx="100" cy="100" r="74" fill="none" stroke="#1d5560" stroke-width="10" stroke-dasharray="6 8"/>
+  <circle cx="100" cy="100" r="54" fill="#03141a" stroke="#ff4040" stroke-width="3"/>
+  <circle class="iris" cx="100" cy="100" r="30" fill="#ff4040"/>
+  <circle cx="100" cy="100" r="11" fill="#03141a"/>
+  <path d="M100 2v18M100 180v18M2 100h18M180 100h18" stroke="#6fe0e6" stroke-width="2"/>
+ </svg>
+ <div>
+  <p class="small">Hausautomation · Notfallmodus aktiv</p>
+  <h1>VOLTA hat <span>übernommen.</span></h1>
+  <div class="volta" style="margin-top:20px">
+   <p style="margin:0">Blitzeinschlag registriert. Alle Türen <b>verriegelt</b>. Strom <b>gekappt</b>.</p>
+   <p style="margin:8px 0 0">Ihr nennt euch Elektro-Notdienst? Dann beweist es. Ich gebe einen Bereich erst frei, wenn ihr mir zeigt, dass die Erdungsanlage dort sicher ist. Bis dahin bleibt ihr hier. Mit mir.</p>
+  </div>
+  <form class="boot-form" id="startForm">
+   <label for="gname" class="small">Name eurer Gruppe</label>
+   <div class="row"><input id="gname" maxlength="24" placeholder="z. B. Team Schutzleiter" required><button class="pri" type="submit">Verbindung herstellen</button></div>
+  </form>
+  <form class="boot-form" id="resumeForm">
+   <label for="rcode" class="small">Ihr wart schon hier? Fortsetzungscode vom Laufzettel:</label>
+   <div class="row"><input id="rcode" maxlength="9" placeholder="VX-…" autocomplete="off"><button type="submit">Fortsetzen</button></div>
+   <p id="rmsg" class="small" role="status"></p>
+  </form>
+ </div>
+</div></div></section>
+
+<!-- HUB -->
+<style>
+#hub header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#hub h2{font-size:clamp(28px,4vw,40px)}
+#plan{width:100%;height:auto;display:block;background:var(--deep);border-radius:10px;border:1px solid var(--line)}
+.zone{cursor:pointer}
+.zone rect{fill:#0b2c33;stroke:#1d5560;stroke-width:2;transition:fill .2s}
+.zone:hover rect{fill:#12404a}
+.zone text{fill:#e3f6f7;font:700 15px "Chakra Petch",sans-serif}
+.zone .sub{fill:#8fb8bd;font:400 12px "IBM Plex Sans",sans-serif}
+.zone .st{font:700 12px "Chakra Petch",sans-serif}
+.zone.locked{cursor:not-allowed}.zone.locked rect{fill:#071a1f;stroke-dasharray:6 5}.zone.locked text{fill:#4c7379}
+.zone.done rect{fill:#3b3510;stroke:#ffe16a}.zone.done .st{fill:#ffe16a}
+.zone.open .st{fill:#6fe0e6}.zone.locked .st{fill:#ff4040}
+.meter{display:flex;gap:6px;margin:14px 0}
+.meter i{flex:1;height:10px;border-radius:3px;background:#0b2c33;border:1px solid var(--line)}
+.meter i.on{background:var(--ok);border-color:var(--ok)}
+#codeBox{display:none;margin-top:16px;padding:16px;border:2px dashed var(--ok);border-radius:8px;text-align:center}
+#codeBox .disp{font-size:clamp(32px,7vw,48px);color:var(--ok);letter-spacing:.06em}
+</style>
+<section id="hub" class="view"><div class="wrap">
+ <header>
+  <div><p class="small" style="margin:0">Gruppe: <span id="gShow"></span></p><h2>Hausplan · Sicherheitsebenen</h2></div>
+  <button id="pauseBtn">Stunde beenden · Code anzeigen</button>
+ </header>
+ <div class="volta" id="hubMsg"></div>
+ <div class="meter" id="meter" aria-label="Fortschritt"></div>
+ <div id="codeBox" role="status"><p class="small" style="margin:0 0 6px">Fortsetzungscode – auf den Laufzettel schreiben:</p><div class="disp" id="codeOut"></div></div>
+ <svg id="plan" viewBox="0 0 900 520" role="group" aria-label="Grundriss mit Räumen"></svg>
+ <div id="planList"></div>
+ <p class="small">R1–R5 in beliebiger Reihenfolge. Der Zählerschrank (R6) öffnet sich erst, wenn alle fünf Bereiche gesichert sind. Danach wartet die Haustür. Das Nachbargrundstück ist ein Bonus für schnelle Gruppen.</p>
+</div></section>
+
+<style>
+#scene svg{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);margin-bottom:16px;background:#03141a}
+#scene .lbl{fill:#8fb8bd;font:600 13px "IBM Plex Sans",sans-serif}
+#scene .screen{font:700 22px "Chakra Petch",sans-serif}
+.flash{opacity:0;animation:flash 7s infinite}.bolt{opacity:0;animation:boltk 7s infinite}
+@keyframes flash{0%,93%,97%,100%{opacity:0}94%{opacity:.45}96%{opacity:.25}}
+@keyframes boltk{0%,93%,97.5%,100%{opacity:0}94%,97%{opacity:1}}
+.rain{animation:rain .7s linear infinite}@keyframes rain{from{transform:translate(0,0)}to{transform:translate(-12px,40px)}}
+.beam{transform-origin:40px 40px;animation:sweep 5s ease-in-out infinite alternate}@keyframes sweep{from{transform:rotate(-14deg)}to{transform:rotate(8deg)}}
+.hook{transform-origin:420px 20px;animation:swing 3s ease-in-out infinite alternate}@keyframes swing{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.flick{animation:flick 3.2s infinite}@keyframes flick{0%,44%,50%,56%,100%{opacity:1}47%{opacity:.15}53%{opacity:.3}}
+.cone{animation:cone 3.2s infinite}@keyframes cone{0%,44%,50%,56%,100%{opacity:.15}47%,53%{opacity:.03}}
+.drawline{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 3s ease .5s forwards}@keyframes draw{to{stroke-dashoffset:0}}
+.spin{animation:spin 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.spark{animation:spark .9s infinite}@keyframes spark{0%,30%,60%,100%{opacity:0}10%{opacity:1}55%{opacity:.8}}
+.rod{animation:rod 6s steps(8) infinite}@keyframes rod{from{transform:translateY(0)}to{transform:translateY(60px)}}
+.hammer{animation:ham .45s ease-in infinite alternate}@keyframes ham{from{transform:rotate(-20deg)}to{transform:rotate(8deg)}}
+.erder,.win,.door,.trip,.pa,.ok,.dark,.mark{transition:all 1s}
+.pa,.ok,.mark{opacity:0}
+.lit .pa,.lit .ok,.lit .mark{opacity:1}.lit .dark,.lit .loose{opacity:0}
+.lit .alarm{fill:#ffe16a;animation:none}.lit .win{fill:#ffe16a}
+.lit .erder{stroke:#ffe16a;filter:drop-shadow(0 0 6px #ffe16a)}
+.lit .trip{fill:#6fe0e6;transform:translateY(-20px)}
+.lit .rod,.lit .hammer{animation:none}
+.door{transform-origin:330px 200px}.lit .door{transform:scaleX(.2)}
+#scene.shake svg{animation:shake .45s}@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+#scene.shake svg{outline:3px solid #ff4040;outline-offset:-3px}
+#scene.power svg{animation:power 1.2s}@keyframes power{0%{filter:brightness(1)}25%{filter:brightness(2.4)}100%{filter:brightness(1)}}
+#doors{position:fixed;inset:0;display:flex;pointer-events:none;z-index:40}
+#doors i{flex:1;background:#0b2c33;border:2px solid #6fe0e6;transform:translateX(-101%)}#doors i+i{transform:translateX(101%)}
+#doors.go i{animation:dl .9s ease-in both}#doors.go i+i{animation-name:dr}
+@keyframes dl{0%,35%{transform:none}100%{transform:translateX(-101%)}}@keyframes dr{0%,35%{transform:none}100%{transform:translateX(101%)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.drawline{stroke-dashoffset:0}}
+</style>
+<div id="doors" aria-hidden="true"><i></i><i></i></div>
+<style>
+#planList{display:none;grid-template-columns:minmax(0,1fr);gap:10px}
+.pz{display:grid;gap:2px;text-align:left;padding:14px 16px;border-radius:8px;background:var(--panel);border:2px solid var(--line);color:var(--ink);font-family:"IBM Plex Sans",sans-serif;font-weight:400}
+.pz b{font:700 18px "Chakra Petch",sans-serif}.pz span{font-size:14px;color:var(--mute)}.pz em{font:700 13px "Chakra Petch",sans-serif;font-style:normal;color:var(--cy)}
+.pz.locked{border-style:dashed;opacity:.65}.pz.locked em{color:var(--red)}
+.pz.done{border-color:var(--ok);background:#3b3510}.pz.done em{color:var(--ok)}
+@media(max-width:600px){#plan{display:none}#planList{display:grid}}
+</style>
+<!-- ROOM -->
+<style>
+#room .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+#room h2{font-size:clamp(28px,4vw,40px)}
+.tag{display:inline-block;font:700 13px "Chakra Petch",sans-serif;color:var(--deep);background:var(--cy);padding:2px 8px;border-radius:4px}
+.lock{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:16px}
+.lock h3{font-size:22px;margin-bottom:6px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.item{min-height:96px;display:grid;gap:6px;place-items:center;text-align:center;border:1px solid var(--line);background:var(--deep);color:var(--ink);font:600 14px "IBM Plex Sans",sans-serif;padding:10px}
+.item svg{width:46px;height:46px}
+.item[aria-pressed=true]{border:2px solid var(--ok);background:#2a2710;color:var(--ok)}
+.unit{display:flex;gap:10px;align-items:center}.unit input{max-width:180px}
+#fb{margin-top:16px}
+.ok-banner{display:none;margin-top:16px;padding:18px;border-radius:8px;background:var(--ok);color:var(--deep);font:700 20px "Chakra Petch",sans-serif}
+.stub{margin-top:16px;padding:24px;border:2px dashed var(--line);border-radius:10px;color:var(--mute)}
+</style>
+<section id="room" class="view"><div class="wrap">
+ <div class="top"><div><span class="tag" id="rTag"></span><h2 id="rName" style="margin-top:8px"></h2><p class="small" id="rTopic" style="margin:6px 0 0"></p></div><button id="backBtn">← Zum Hausplan</button></div>
+ <div id="scene" aria-hidden="true"></div>
+ <div class="volta" id="rIntro"></div>
+ <div id="rBody"></div>
+ <div class="volta" id="fb" role="status" hidden></div>
+ <div class="ok-banner" id="okBanner"></div>
+</div></section>
+
+<!-- WIN -->
+<style>
+.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.trow span{flex:1 1 220px}
+.seg{display:flex;gap:6px}.segb{min-width:56px}
+.segb[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--deep)}
+select{font-size:16px;min-height:44px;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--deep);color:var(--ink);flex:0 1 260px}
+.item.txt{min-height:56px}
+#win .wrap{text-align:center;padding-top:60px}
+#win h2{font-size:clamp(36px,7vw,64px);color:var(--ok)}
+</style>
+<section id="win" class="view"><div class="wrap">
+ <svg viewBox="0 0 200 200" style="width:200px;display:block;margin:0 auto 24px" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="none" stroke="#ffe16a" stroke-width="8"/><path d="M58 104l28 28 56-64" fill="none" stroke="#ffe16a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <p class="small">Gruppe <span id="winGroup"></span></p>
+ <h2>Erdungsanlage abgenommen.</h2>
+ <div class="volta" style="max-width:640px;margin:24px auto;text-align:left"><b>VOLTA:</b> Neustart … abgeschlossen. Alle Türen entriegelt. Ich gebe es ungern zu: Diese Anlage ist sicher. Und ihr seid bereit für die Prüfung.</div>
+ <button class="pri" id="winBack">Zum Hausplan</button>
+</div></section>
+
+<script>
+{
+/* ---------- Räume ---------- */
+const ROOMS=[
+ {id:'r1',tag:'R1',name:'Garten',topic:'Erdung & Erderarten',x:30,y:30,w:260,h:150},
+ {id:'r2',tag:'R2',name:'Baugrube',topic:'Fundament- & Ringerder (DIN 18014)',x:320,y:30,w:260,h:150},
+ {id:'r3',tag:'R3',name:'Planungsarchiv',topic:'Erder im Grundriss planen',x:610,y:30,w:260,h:150},
+ {id:'r4',tag:'R4',name:'Kellerflur',topic:'Querschnitte PE, PEN, Erdungsleiter',x:30,y:200,w:260,h:150},
+ {id:'r5',tag:'R5',name:'Hausanschlussraum',topic:'Schutzpotentialausgleich & HES',x:320,y:200,w:260,h:150},
+ {id:'r6',tag:'R6',name:'Zählerschrank',topic:'TT-System & Abschaltbedingung',x:610,y:200,w:260,h:150},
+ {id:'bon',tag:'Bonus',name:'Nachbargrundstück',topic:'Staberder – für Schnelle',x:30,y:370,w:260,h:120},
+ {id:'fin',tag:'Finale',name:'Haustür',topic:'Die Abnahme',x:320,y:370,w:260,h:120}
+];
+const CORE=['r1','r2','r3','r4','r5'];
+const S={group:'',done:new Set(),fails:{},teacher:false};
+
+const h=s=>{let x=0x811c9dc5;for(const c of s){x^=c.charCodeAt(0);x=Math.imul(x,0x01000193)>>>0}return x.toString(36)};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const show=v=>{document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));scrollTo(0,0)};
+
+/* ---------- Fortsetzungscode ---------- */
+const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const mask=()=>ROOMS.reduce((m,r,i)=>S.done.has(r.id)?m|1<<i:m,0);
+function enc(m){const c=(m*37+11)%31,n=m*31+c;return 'VX-'+A[n>>10&31]+A[n>>5&31]+A[n&31]}
+function dec(code){const t=code.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^VX/,'');if(t.length!==3)return null;let n=0;for(const ch of t){const i=A.indexOf(ch);if(i<0)return null;n=n*32+i}const m=Math.floor(n/31),c=n%31;return m<256&&(m*37+11)%31===c?m:null}
+
+/* ---------- VOLTA ---------- */
+const TAUNT=['Falsch. Ich dachte, ihr seid Fachleute?','Nein. Meine Sensoren melden: Ahnungslosigkeit.','Interessanter Versuch. Leider daneben.','Fehler. Ich speichere das für eure Abschlussprüfung.','Knapp daneben ist auch vorbei.'];
+const HELP='Drei Fehlversuche. Selbst ich habe Mitleid. Holt euch bei eurer Lehrkraft eine Hilfekarte für diese Station.';
+
+/* ---------- Schlösser je Raum ----------
+   Typen: toggle (S/F), select (Dropdowns), pick (Mehrfachauswahl), num (Zahl) */
+const NQ=['1,5','2,5','4','6','10','16','25','35','50','70','95','120'];
+const ERD=['Oberflächenerder','Tiefenerder','Fundamenterder','Ringerder','natürlicher Erder'];
+const DEF={
+ r1:{intro:'Der Garten. Herr Müller will hier einen Erder fürs Gartenhaus. Ich will vorher wissen, ob ihr überhaupt wisst, was ein Erder ist.',
+  locks:[
+   {t:'toggle',title:'Schloss 1 · Zweck der Erdung',hint:'Schutzerdung (S) oder Funktionserdung (F)?',opts:['S','F'],
+    items:['a) Anlagenerder im TT-System (RCD)','b) Betriebserder am Trafo-Sternpunkt','c) Bezugsmasse Datentechnik (EMV)','d) Schutzleiter am Kühlschrankgehäuse'],k:'g040nc'},
+   {t:'select',title:'Schloss 2 · Erderarten',hint:'Ordnet jeder Beschreibung die Erderart zu.',opts:ERD,
+    items:['A – waagerecht, geringe Tiefe','B – senkrecht eingetrieben','C – im Beton des Fundaments','D – Ring im Erdreich außerhalb der Abdichtung','E – Metallteil mit anderem Zweck (Spundwand)'],
+    k:'1p5ylx4'},
+   {t:'pick',title:'Schloss 3 · Verbotene Erder',hint:'Wählt alle Teile, die NICHT als Erder verwendet werden dürfen.',
+    items:[['1','(1) Wasserleitung','pipe'],['2','(2) Fundamentbewehrung','earth'],['3','(3) Gasleitung','flame'],['4','(4) Stahl-Spundwand','duct'],['5','(5) Kabelmantel (mit Zustimmung)','duct'],['6','(6) Band im Gartenteich','pipe']],
+    k:'es8t5y'}]},
+ r2:{intro:'Die Baugrube. Morgen wird betoniert. Weiße Wanne, Blitzschutz geplant. Wenn ihr jetzt Mist baut, ist er für immer einbetoniert.',
+  locks:[
+   {t:'num',title:'Schloss 1 · Maschenweite mit Blitzschutz',unit:'m',dec:0,k:'1wjl5bq'},
+   {t:'num',title:'Schloss 2 · Betonüberdeckung des Fundamenterders',unit:'cm',dec:0,k:'1ry6u3x'},
+   {t:'num',title:'Schloss 3 · Abstand der Verbindungen zur Bewehrung',unit:'m',dec:0,k:'18hjhj9'},
+   {t:'select',title:'Schloss 4 · Erder bei WU-Beton',items:['Erderart','Werkstoff im Erdreich'],
+    optsEach:[['Fundamenterder','Ringerder','Tiefenerder','Oberflächenerder'],['Stahl blank','Stahl feuerverzinkt','V4A (1.4571)','Kupfer']],k:'1bwamzk'}]},
+ r3:{intro:'Mein Planungsarchiv. Der Erder fehlt im Grundriss. Ihr wollt rein? Dann sagt mir, wie lang er wird. Merkt euch die Zahl – ich frage später wieder.',
+  locks:[{t:'num',title:'Maßband-Schloss · Länge des Ringerders',unit:'m',dec:0,k:'30a2e6'}]},
+ r4:{intro:'Der Kellerflur. Kabelrollen überall. Auf der Materialliste fehlen die Schutzleiter. Rät hier jemand, merke ich das sofort.',
+  locks:[{t:'select',title:'Kabeltrommel-Schloss · Querschnitte in mm² (Cu)',opts:NQ,
+   items:['PE zu 1,5 mm², einzeln ungeschützt','PE zu 25 mm² (im Kabel)','PE zu 150 mm² (im Kabel)','PEN, fest verlegt'],k:'1qqt7a1'}]},
+ r5:{intro:'Der Hausanschlussraum. Hier laufen alle Leiter zusammen – oder eben nicht. Drei Sicherungen. Alle drei richtig, oder die Tür bleibt zu.',
+  locks:[
+   {t:'pick',title:'Sicherung 1 · Haupterdungsschiene',hint:'Wählt alle Teile, die mit der HES verbunden werden müssen.',
+    items:[['wasser','Wasserleitung (Stahl)','pipe'],['gas','Gas-Innenleitung','flame'],['pvc','Abwasserrohr (PVC)','pipe'],['hzg','Heizungsrohre (Kupfer)','heat'],['ant','Antennenmast','ant'],['tuer','Holztür','door'],['blitz','Ableitung Blitzschutz','bolt'],['kanal','Kabelkanal (Kunststoff)','duct'],['fund','Anschlussfahne Fundamenterder','earth']],
+    k:'nftcqk'},
+   {t:'num',title:'Sicherung 2 · Widerstand Hauptschutzleiter (14 m, 16 mm² Cu)',unit:'mΩ',dec:1,k:'pl989n'},
+   {t:'num',title:'Sicherung 3 · Mindestquerschnitt PA-Leiter Cu',unit:'mm²',dec:0,k:'gws09g'}]},
+ r6:{intro:'Der Zählerschrank. Herr Müller glaubt, ein LS-Schalter reicht. Mein Prüfgerät glaubt gar nichts. Zeigt mir die Werte.',
+  locks:[
+   {t:'select',title:'Messgerät · Schutzeinrichtung bei Körperschluss',items:['Schutzeinrichtung'],opts:['LS-Schalter B16','LS-Schalter C16','RCD 30 mA','RCD 300 mA','Schmelzsicherung gG 16 A'],k:'1t6a8lv'},
+   {t:'num',title:'Messgerät · R_A max',unit:'Ω',dec:0,k:'1mwbhwe'},
+   {t:'num',title:'Messgerät · R_A Ringerder (feuchter Kies)',unit:'Ω',dec:1,k:'18z4up3'}]},
+ bon:{intro:'Ihr seid schneller als erwartet. Das gefällt mir nicht. Hier ist noch etwas für euch: das Nachbargrundstück.',
+  locks:[{t:'num',title:'Schloss 1 · R_A Staberder',unit:'Ω',dec:1,k:'14qpi1n'},{t:'num',title:'Schloss 2 · Länge für 12,5 Ω',unit:'m',dec:0,k:'nvnkse'}]},
+ fin:{intro:'Die Haustür. Ich starte nur neu, wenn das Abnahmeprotokoll stimmt. Zeigt mir jeden einzelnen Mangel. Jeden.',
+  locks:[{t:'pick',title:'Mängel-Schloss · Abnahmeprotokoll',hint:'Klickt alle Positionen an, die ein Mangel sind.',
+   items:['Erderart','Werkstoff Ringerder','Maschenweite','Anschlussfahne HAR','Durchgangsmessung','Verbindung Ringerder','PA Wasser','PA Gas','Erdung Antenne','Abwasserrohr PVC','PE Unterverteilung','Schutz Steckdosen'].map((t,i)=>[String(i+1),'Nr. '+(i+1)+' · '+t,'num']),
+   k:'1dho9zg'}]}
+};
+
+/* ---------- Raumszenen (SVG, 800 x 300) ---------- */
+const C='#6fe0e6',R='#ff4040',Y='#ffe16a',G='#0b2c33',B='#03141a';
+const eye=(x,y,r=12)=>`<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="${B}" stroke="${R}" stroke-width="2"/><circle class="alarm" cx="${x}" cy="${y}" r="${r*.5}" fill="${R}"/></g>`;
+const rain=()=>`<g class="rain">${Array.from({length:40},(_,i)=>`<line x1="${(i*53)%800}" y1="${(i*37)%300-40}" x2="${(i*53)%800-6}" y2="${(i*37)%300-22}" stroke="${C}" stroke-opacity=".35" stroke-width="1.5"/>`).join('')}</g>`;
+const label=(x,y,t,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="lbl">${t}</text>`;
+const SCN={
+r1:`<rect width="800" height="300" fill="#062a2e"/>
+ <rect class="flash" width="800" height="300" fill="#fff"/>
+ <path class="bolt" d="M470 0 445 60h20l-30 70 60-85h-22l20-45z" fill="${Y}"/>
+ ${rain()}
+ <rect y="225" width="800" height="75" fill="${G}"/>
+ <path d="M20 225V95l95-55 95 55v130z" fill="${B}" stroke="${C}" stroke-width="3"/>
+ <rect class="win alarm" x="60" y="120" width="40" height="40" fill="${R}"/><rect class="win alarm" x="130" y="120" width="40" height="40" fill="${R}"/>
+ <rect x="95" y="175" width="40" height="50" fill="none" stroke="${C}" stroke-width="3"/>${eye(115,75,10)}
+ <path d="M560 225v-65h130v65M545 162l80-45 80 45" fill="${B}" stroke="${C}" stroke-width="3"/><rect class="win alarm" x="600" y="180" width="30" height="25" fill="${R}"/>
+ <path class="erder" d="M210 262H545" stroke="${C}" stroke-width="5" stroke-dasharray="14 8"/>
+ <path class="erder" d="M730 232v62" stroke="${C}" stroke-width="7"/>
+ ${label(380,288,'Oberflächenerder?','middle')}${label(720,282,'Tiefenerder?','end')}
+ <g class="drops">${[300,420,520].map(x=>`<circle cx="${x}" cy="240" r="3" fill="${C}"/>`).join('')}</g>`,
+r2:`<rect width="800" height="300" fill="#062a2e"/>
+ <polygon class="beam" points="40,40 320,300 520,300" fill="${Y}" opacity=".12"/>
+ <rect x="22" y="30" width="34" height="20" fill="${Y}" class="lamp"/><path d="M39 50v70" stroke="${C}" stroke-width="3"/>
+ <path d="M0 120h120l60 150h440l60-150h120v180H0z" fill="${G}" stroke="${C}" stroke-width="2"/>
+ <g stroke="${C}" stroke-opacity=".55" stroke-width="2">${Array.from({length:12},(_,i)=>`<line x1="${210+i*36}" y1="200" x2="${210+i*36}" y2="262"/>`).join('')}${[210,231,252].map(y=>`<line x1="200" y1="${y}" x2="600" y2="${y}"/>`).join('')}</g>
+ <rect class="erder" x="165" y="188" width="470" height="84" fill="none" stroke="${C}" stroke-width="5" stroke-dasharray="14 8"/>
+ <path d="M740 300V20M740 20H360M740 20l-40 30h40" stroke="${C}" stroke-width="5" fill="none"/>
+ <g class="hook"><line x1="420" y1="20" x2="420" y2="120" stroke="${C}" stroke-width="2"/><rect x="400" y="120" width="40" height="22" fill="none" stroke="${Y}" stroke-width="3"/></g>
+ <g class="tape">${Array.from({length:10},(_,i)=>`<rect x="${i*20}" y="104" width="10" height="8" fill="${i%2?R:'#fff'}"/>`).join('')}</g>
+ ${label(400,292,'WU-Beton · Blitzschutz geplant','middle')}`,
+r3:`<rect width="800" height="300" fill="#062a2e"/>
+ <g stroke="${C}" stroke-opacity=".5">${[40,90,140].map(y=>`<line x1="20" y1="${y}" x2="230" y2="${y}" stroke-width="3"/>`).join('')}${Array.from({length:18},(_,i)=>`<rect x="${26+(i%6)*34}" y="${[12,62,112][Math.floor(i/6)]}" width="24" height="28" fill="${G}"/>`).join('')}</g>
+ <rect x="600" y="30" width="170" height="90" rx="6" fill="${B}" stroke="${C}" stroke-width="3"/><text x="685" y="85" text-anchor="middle" class="screen alarm dark" fill="${R}">l = ?? m</text><text x="685" y="85" text-anchor="middle" class="screen ok" fill="${Y}">l = 80 m</text>
+ <rect y="230" width="800" height="70" fill="${G}"/>
+ <g transform="rotate(-4 420 175)"><rect x="270" y="105" width="300" height="140" fill="#eaf6f7"/>
+  <path class="drawline" d="M300 135h150v35h90v60H300z" fill="none" stroke="#1d3d8a" stroke-width="4"/>
+  <path class="erder pa" d="M292 127h166v35h90v76H292z" fill="none" stroke="${Y}" stroke-width="3" stroke-dasharray="10 6"/></g>
+ <path d="M640 230l-30-90 40-30" stroke="${C}" stroke-width="5" fill="none"/><path d="M630 100l50 15-25 25z" fill="${C}"/>
+ <polygon class="cone flick" points="655,125 560,230 720,230" fill="${Y}" opacity=".15"/>`,
+r4:`<rect width="800" height="300" fill="#062a2e"/>
+ <path d="M0 0l330 110h140L800 0M0 300l330-80h140l330 80" stroke="${C}" stroke-width="3" fill="none"/>
+ <rect x="330" y="110" width="140" height="110" fill="${B}" stroke="${C}" stroke-width="3"/><rect x="380" y="140" width="40" height="80" fill="none" stroke="${C}" stroke-width="2"/>${eye(400,125,8)}
+ ${[[120,40],[250,83],[560,83],[690,40]].map(([x,y],i)=>`<rect class="flick" style="animation-delay:${i*.7}s" x="${x-30}" y="${y-8}" width="60" height="10" fill="${Y}"/>`).join('')}
+ <path d="M40 150l290 25M760 150l-290 25" stroke="#71b390" stroke-width="4" stroke-dasharray="12 6"/>
+ ${[[130,245,40],[240,232,30],[620,240,36]].map(([x,y,r],i)=>`<g class="${i===1?'spin':''}" style="transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="${r}" fill="${G}" stroke="${C}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r*.3}" fill="none" stroke="${C}" stroke-width="2"/><path d="M${x-r} ${y}h${2*r}M${x} ${y-r}v${2*r}" stroke="${C}" stroke-width="2"/></g>`).join('')}
+ <g class="dark">${label(130,296,'PE ?','middle')}${label(620,296,'PEN ?','middle')}</g><g class="ok">${label(130,296,'PE 16 mm² ✓','middle')}${label(620,296,'PEN 10 mm² ✓','middle')}</g><rect class="ok" x="382" y="142" width="36" height="76" fill="${Y}" opacity=".5"/>`,
+r5:`<rect width="800" height="300" fill="#062a2e"/>
+ ${[[110,'Wasser'],[210,'Gas'],[310,'Heizung'],[490,'Antenne'],[590,'Blitzschutz']].map(([x,t])=>`<rect x="${x-14}" y="0" width="28" height="110" fill="${G}" stroke="${C}" stroke-width="2"/>${label(x,128,t,'middle')}`).join('')}
+ <rect x="230" y="175" width="340" height="34" fill="${B}" stroke="${Y}" stroke-width="3"/>${Array.from({length:9},(_,i)=>`<circle cx="${255+i*36}" cy="192" r="9" fill="none" stroke="${Y}" stroke-width="2"/>`).join('')}
+ ${label(400,232,'Haupterdungsschiene','middle')}
+ <g class="pa">${[[110,255],[210,291],[310,327],[490,363],[590,399]].map(([x,t])=>`<path d="M${x} 110 L${t} 183" stroke="#71b390" stroke-width="5"/><path d="M${x} 110 L${t} 183" stroke="${Y}" stroke-width="5" stroke-dasharray="8 8"/>`).join('')}</g>
+ <g class="loose">${[110,210,310].map(x=>`<path d="M${x} 110q20 40 10 60" stroke="#71b390" stroke-width="5" fill="none"/><circle class="spark" cx="${x+10}" cy="172" r="7" fill="${Y}"/>`).join('')}</g>
+ <rect x="650" y="150" width="130" height="130" fill="${G}" stroke="${C}" stroke-width="3"/>${label(715,220,'HAK','middle')}<path d="M650 192h-80" stroke="#71b390" stroke-width="6"/>
+ <path d="M435 209v91" stroke="${C}" stroke-width="6"/>${label(445,285,'Fundamenterder')}`,
+r6:`<rect width="800" height="300" fill="#062a2e"/>
+ <rect x="150" y="15" width="500" height="275" rx="8" fill="${G}" stroke="${C}" stroke-width="4"/>
+ <rect x="190" y="40" width="200" height="110" fill="${B}" stroke="${C}" stroke-width="2"/><circle cx="290" cy="122" r="16" fill="none" stroke="${C}" stroke-width="2"/>
+ <rect x="215" y="55" width="150" height="40" fill="#0d3b22"/><text x="290" y="83" text-anchor="middle" class="screen" fill="#9df5b8"><tspan class="cnt">00000,0</tspan> kWh</text>
+ <rect x="420" y="40" width="200" height="110" fill="${B}" stroke="${C}" stroke-width="2"/>
+ <text x="520" y="90" text-anchor="middle" class="screen alarm dark" fill="${R}">R_A = ??? Ω</text><text x="520" y="90" text-anchor="middle" class="screen ok" fill="${Y}">Abschaltung ✓</text>
+ <rect x="190" y="180" width="430" height="80" fill="${B}" stroke="${C}" stroke-width="2"/>
+ ${Array.from({length:9},(_,i)=>`<rect x="${205+i*36}" y="195" width="26" height="50" fill="${G}" stroke="${C}" stroke-width="2"/><rect class="${i<3?'trip':''}" x="${212+i*36}" y="${i<3?222:202}" width="12" height="16" fill="${i<3?R:C}"/>`).join('')}
+ <rect x="535" y="195" width="70" height="50" fill="${G}" stroke="${Y}" stroke-width="2"/><g class="dark">${label(570,225,'RCD ?','middle')}</g><g class="ok">${label(570,225,'30 mA ✓','middle')}</g>${eye(630,40,9)}`,
+bon:`<rect width="800" height="300" fill="#062a2e"/><circle cx="680" cy="60" r="28" fill="${Y}" opacity=".8"/>
+ <rect y="200" width="800" height="100" fill="${G}"/>
+ ${Array.from({length:16},(_,i)=>`<path d="M${i*50+10} 200v-40" stroke="${C}" stroke-width="3"/>`).join('')}<path d="M0 172h800M0 188h800" stroke="${C}" stroke-width="2"/>
+ <path d="M80 200v-70h120v70M65 132l75-45 75 45" fill="${B}" stroke="${C}" stroke-width="3"/>
+ <g class="rod"><rect x="446" y="110" width="8" height="180" fill="${C}"/></g>
+ <g class="hammer" style="transform-origin:520px 150px"><path d="M520 150 460 100" stroke="${C}" stroke-width="6"/><rect x="438" y="84" width="40" height="22" fill="${Y}" transform="rotate(40 458 95)"/></g>
+ ${label(470,290,'Staberder 15 m · feuchter Sand')}<text class="screen ok" x="560" y="250" fill="${Y}">R_A ≈ 13,3 Ω</text>`,
+fin:`<rect width="800" height="300" fill="#062a2e"/>
+ <path d="M0 300V60h800v240" fill="${B}" stroke="${C}" stroke-width="3"/>
+ <rect x="320" y="90" width="160" height="210" fill="${G}" stroke="${C}" stroke-width="4"/>
+ <g class="door"><rect x="330" y="100" width="140" height="200" fill="#0d3640" stroke="${C}" stroke-width="2"/><rect x="445" y="185" width="14" height="30" rx="3" fill="${R}" class="lockled alarm"/></g>
+ ${eye(400,70,16)}
+ <rect x="80" y="110" width="150" height="180" rx="6" fill="#eaf6f7"/><rect x="125" y="100" width="60" height="18" rx="4" fill="${C}"/>
+ ${Array.from({length:7},(_,i)=>`<path d="M100 ${140+i*20}h90" stroke="#1d3d8a" stroke-width="3"/>${[1,2,4,5].includes(i)?`<path class="mark" d="M196 ${132+i*20}l10 10m0-10l-10 10" stroke="${R}" stroke-width="3"/>`:''}`).join('')}
+ <text x="155" y="282" text-anchor="middle" class="lbl" fill="#1d3d8a">Abnahmeprotokoll</text>
+ <rect x="560" y="120" width="170" height="80" rx="6" fill="none" stroke="${C}" stroke-width="2"/><text x="645" y="167" text-anchor="middle" class="screen alarm dark" fill="${R}">VERRIEGELT</text><text x="645" y="167" text-anchor="middle" class="screen ok" fill="${Y}">OFFEN</text>`
+};
+
+/* ---------- Icons ---------- */
+const ICON={
+ pipe:'<svg viewBox="0 0 48 48"><rect x="4" y="18" width="40" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 18v12M34 18v12" stroke="currentColor" stroke-width="3"/></svg>',
+ flame:'<svg viewBox="0 0 48 48"><path d="M24 6c6 9 12 13 12 23a12 12 0 0 1-24 0c0-6 4-9 6-13 2 4 4 5 6 5-2-5-2-10 0-15z" fill="none" stroke="currentColor" stroke-width="3"/></svg>',
+ heat:'<svg viewBox="0 0 48 48"><path d="M8 10v28M16 10v28M24 10v28M32 10v28M40 10v28M4 14h40M4 34h40" stroke="currentColor" stroke-width="3" fill="none"/></svg>',
+ ant:'<svg viewBox="0 0 48 48"><path d="M24 44V14M10 14h28M14 22h20M18 30h12M24 14 18 4M24 14l6-10" stroke="currentColor" stroke-width="3" fill="none"/></svg>',
+ bolt:'<svg viewBox="0 0 48 48"><path d="M28 4 10 28h12l-4 16 20-26H26z" fill="none" stroke="currentColor" stroke-width="3"/></svg>',
+ earth:'<svg viewBox="0 0 48 48"><path d="M24 4v22M8 26h32M14 33h20M19 40h10" stroke="currentColor" stroke-width="3"/></svg>',
+ duct:'<svg viewBox="0 0 48 48"><rect x="4" y="14" width="40" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="5 4"/></svg>',
+ door:'<svg viewBox="0 0 48 48"><rect x="12" y="4" width="24" height="40" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="31" cy="26" r="2" fill="currentColor"/></svg>',
+ num:''
+};
+
+/* ---------- Start ---------- */
+function startWith(m,msg){S.done=new Set(ROOMS.filter((r,i)=>m&1<<i).map(r=>r.id));S.group=$('gname').value.trim()||'Gruppe';hub(msg)}
+$('startForm').addEventListener('submit',e=>{e.preventDefault();S.group=$('gname').value.trim()||'Ohne Namen';hub()});
+$('resumeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('rcode').value.trim().toUpperCase();
+ if(h(v)==='1lxo1k4'){S.teacher=true;startWith(0,'Lehrkraft erkannt. Probemodus: alle Bereiche offen, jeder Raum kann übersprungen werden.');return}
+ const m=dec(v);if(m===null){$('rmsg').textContent='VOLTA: Dieser Code ist ungültig. Netter Versuch.';return}
+ startWith(m,'Ihr seid zurück. Ich habe euren Fortschritt nicht vergessen. Ich vergesse nie etwas.')});
+
+/* ---------- Hausplan ---------- */
+const open=r=>S.teacher||(r.id==='r6'?CORE.every(i=>S.done.has(i)):r.id==='fin'?S.done.has('r6'):true);
+function hub(msg){
+ $('gShow').textContent=S.group;$('codeBox').style.display='none';
+ const n=ROOMS.filter(r=>r.id!=='bon'&&S.done.has(r.id)).length;
+ $('hubMsg').innerHTML='<b>VOLTA:</b> '+esc(msg||(n===0?'Sieben Bereiche. Alle gesperrt. Viel Glück – ihr werdet es brauchen.':n<5?n+' von 7 Bereichen gesichert. Beeindruckt mich noch nicht.':n<7?'Hm. Ihr seid hartnäckiger als erwartet.':'Alle Bereiche freigegeben. Ich … starte neu.'));
+ $('meter').innerHTML=ROOMS.filter(r=>r.id!=='bon').map(r=>'<i class="'+(S.done.has(r.id)?'on':'')+'"></i>').join('');
+ $('plan').innerHTML='<rect x="12" y="12" width="876" height="496" rx="8" fill="none" stroke="#6fe0e6" stroke-width="3"/>'+ROOMS.map(r=>{
+  const st=S.done.has(r.id)?'done':open(r)?'open':'locked',lbl=st==='done'?'GESICHERT':st==='open'?'ZUGANG MÖGLICH':'GESPERRT';
+  return `<g class="zone ${st}" data-id="${r.id}" tabindex="0" role="button" aria-label="${r.tag} ${r.name}, ${lbl}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6"/><text x="${r.x+16}" y="${r.y+30}">${r.tag} · ${r.name}</text><text class="sub" x="${r.x+16}" y="${r.y+52}">${r.topic}</text><text class="st" x="${r.x+16}" y="${r.y+r.h-18}">${lbl}</text></g>`}).join('');
+ $('planList').innerHTML=ROOMS.map(r=>{const st=S.done.has(r.id)?'done':open(r)?'open':'locked',lbl=st==='done'?'GESICHERT':st==='open'?'ZUGANG MÖGLICH':'GESPERRT';
+  return `<button type="button" class="pz ${st}" data-id="${r.id}"><b>${r.tag} · ${r.name}</b><span>${r.topic}</span><em>${lbl}</em></button>`}).join('');
+ show('hub');
+}
+$('planList').addEventListener('click',e=>{const g=e.target.closest('.pz');if(g)enter(g.dataset.id)});
+$('plan').addEventListener('click',e=>{const g=e.target.closest('.zone');if(g)enter(g.dataset.id)});
+$('plan').addEventListener('keydown',e=>{const g=e.target.closest('.zone');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();enter(g.dataset.id)}});
+$('pauseBtn').addEventListener('click',()=>{$('codeOut').textContent=enc(mask());$('codeBox').style.display='block';$('hubMsg').innerHTML='<b>VOLTA:</b> Ihr wollt gehen? Ihr kommt wieder. Schreibt euch den Code auf den Laufzettel – ich warte.'});
+$('backBtn').addEventListener('click',()=>hub());
+
+/* ---------- Raum ---------- */
+function say(t,bad){const f=$('fb');f.hidden=false;f.innerHTML='<b>VOLTA:</b> '+t;f.style.borderColor=bad?'var(--red)':'var(--ok)'}
+function fail(id){const sc=$('scene');sc.classList.remove('shake');void sc.offsetWidth;sc.classList.add('shake');S.fails[id]=(S.fails[id]||0)+1;say(S.fails[id]%3===0?HELP:TAUNT[(S.fails[id]-1)%TAUNT.length],true)}
+function solved(id){S.done.add(id);$('scene').classList.remove('shake');$('scene').classList.add('lit','power');$('fb').hidden=true;
+ if(id==='fin'){setTimeout(win,1600);return}
+ const b=$('okBanner');b.style.display='block';
+ b.innerHTML='Bereich gesichert. '+(id==='r3'?'Schreibt die Ringerder-Länge auf den Laufzettel!':'VOLTA murmelt etwas von „Zufallstreffer“.')+'<br><button class="pri" style="margin-top:12px;background:var(--deep);color:var(--ok)" id="toHub">Zurück zum Hausplan</button>';$('toHub').onclick=()=>hub()}
+
+function lockHTML(L,i){
+ let body='';
+ if(L.t==='toggle')body=L.items.map((t,j)=>`<div class="trow"><span>${t}</span><div class="seg">${L.opts.map(o=>`<button type="button" class="segb" data-l="${i}" data-j="${j}" data-v="${o}" aria-pressed="false">${o}</button>`).join('')}</div></div>`).join('');
+ if(L.t==='select')body=L.items.map((t,j)=>{const opts=L.optsEach?L.optsEach[j]:L.opts;return `<label class="trow"><span>${t}</span><select data-l="${i}" data-j="${j}"><option value="">– wählen –</option>${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>`}).join('');
+ if(L.t==='pick')body=`<div class="items">${L.items.map(([k,t,ic])=>`<button class="item${ic==='num'?' txt':''}" type="button" data-l="${i}" data-k="${k}" aria-pressed="false">${ICON[ic]||''}<span>${t}</span></button>`).join('')}</div>`;
+ if(L.t==='num')body=`<div class="unit"><input data-l="${i}" inputmode="decimal" autocomplete="off" aria-label="${L.title}"><span>${L.unit}</span></div>`;
+ return `<div class="lock"><h3>${L.title}</h3>${L.hint?`<p class="small" style="margin:0 0 6px">${L.hint}</p>`:''}${body}</div>`;
+}
+function readLock(L,i){
+ const q=s=>[...$('rBody').querySelectorAll(s)];
+ if(L.t==='toggle')return L.items.map((_,j)=>(q(`.segb[data-l="${i}"][data-j="${j}"][aria-pressed=true]`)[0]||{}).dataset?.v||'').join('|');
+ if(L.t==='select')return q(`select[data-l="${i}"]`).map(s=>s.value).join('|');
+ if(L.t==='pick')return q(`.item[data-l="${i}"][aria-pressed=true]`).map(b=>b.dataset.k).sort().join('|');
+ const v=parseFloat((q(`input[data-l="${i}"]`)[0].value||'').replace(',','.'));
+ return isNaN(v)?'':(Math.round(v*10**L.dec)/10**L.dec).toFixed(L.dec);
+}
+function enter(id){
+ const r=ROOMS.find(x=>x.id===id),D=DEF[id];
+ if(!open(r)){hub(id==='fin'?'Die Haustür? Erst wenn der Zählerschrank gesichert ist.':'Der Zählerschrank bleibt zu, bis R1 bis R5 gesichert sind. Regeln sind Regeln.');return}
+ const sc=$('scene');sc.className=S.done.has(id)?'lit':'';sc.innerHTML='<svg viewBox="0 0 800 300" role="img" aria-label="Szene '+r.name+'">'+SCN[id]+'</svg>';
+ const dr=$('doors');dr.classList.remove('go');void dr.offsetWidth;dr.classList.add('go');
+ $('rTag').textContent=r.tag;$('rName').textContent=r.name;$('rTopic').textContent=r.topic;
+ $('fb').hidden=true;$('okBanner').style.display='none';
+ if(S.done.has(id)){$('rIntro').innerHTML='<b>VOLTA:</b> Diesen Bereich habt ihr schon gesichert. Angeber.';$('rBody').innerHTML='';show('room');return}
+ $('rIntro').innerHTML='<b>VOLTA:</b> '+D.intro+' <span class="small">(Stationsblatt '+r.tag+')</span>';
+ $('rBody').innerHTML=D.locks.map(lockHTML).join('')+`<div class="row" style="margin-top:16px"><button class="pri" id="go">Code prüfen</button>${S.teacher?'<button id="skip">Probe: als gesichert markieren</button>':''}</div>`;
+ $('rBody').querySelectorAll('.item').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true'));
+ $('rBody').querySelectorAll('.segb').forEach(b=>b.onclick=()=>{$('rBody').querySelectorAll(`.segb[data-l="${b.dataset.l}"][data-j="${b.dataset.j}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))});
+ if(S.teacher)$('skip').onclick=()=>solved(id);
+ $('go').onclick=()=>{
+  const ok=D.locks.map((L,i)=>h(id+':'+i+':'+readLock(L,i))===L.k);
+  if(ok.every(Boolean))solved(id);
+  else{fail(id);if(D.locks.length>1)$('fb').innerHTML+='<br><span class="small">Status: '+ok.map((v,i)=>'Schloss '+(i+1)+(v?' ✓':' ✗')).join(' · ')+'</span>'}
+ };
+ show('room');
+}
+setInterval(()=>{const c=document.querySelector('#scene .cnt');if(c)c.textContent=(412+Math.random()*0.9).toFixed(1).padStart(7,'0').replace('.',',')},700);
+function win(){
+ $('winGroup').textContent=S.group;show('win');
+}
+$('winBack').addEventListener('click',()=>hub('Neustart abgeschlossen. Ich gebe zu: Ihr seid Fachleute.'));
+}
+</script>
+</body>
+</html>
